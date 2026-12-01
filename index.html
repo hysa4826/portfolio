@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HWANG YESEUL — 황예슬 포트폴리오</title>
+<style>
+/* 13주 HUD 히어로 샘플(v2)을 바탕으로 만든 황예슬 포트폴리오 첫판(2026-12-01).
+   구조 · 꾸밈 요소는 샘플 그대로, 글과 이미지만 내 작업으로 바꿨다.
+   영상: 포트폴리오 오버뷰 슬라이드 3장(ATTÓ · TOM FORD · LIGNE SELECT)(아래 Overview 글자 띠와 왼쪽 위 번호는 잘라 냄) + 시선 목업 1장을 7.5초씩 컷으로 넘기는 30초 루프. 움직임 없음. */
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap");
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");
+:root {
+  --bg: #000; --fg: #fff; --hud: #fff; --accent: var(--hud);
+  --font: "JetBrains Mono", Pretendard, monospace;
+  --line: 1px solid var(--fg); --radius: 2px;
+  --fs-micro: 10px; --fs-nav: 14px; --fs-body: 15px; --fs-tc: 18px;
+}
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--fg); font: 400 var(--fs-body)/1.1 var(--font); text-transform: uppercase; }
+
+/* 영상: 화면에 고정 · contain → 화면이 영상보다 길면 위아래 검은 띠(레터박스). 파일은 화면에 맞는 것 하나만 불러온다 */
+.film { position: fixed; inset: 0; z-index: 1; display: grid; place-items: center; }
+.film video { width: 100%; height: 100%; object-fit: contain; }
+.film::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: rgba(0,0,0,.28); }   /* 영상 전체를 살짝 어둡게 — 필름 톤 + 흰 HUD 가독성 */
+.hero { height: 100vh; height: 100dvh; }
+
+/* HUD: 전체는 클릭이 통과, 버튼만 받는다. 꺼져 있을 때는 버튼도 받지 않는다 */
+.hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; opacity: 1; transition: opacity .3s; }
+.hud:focus-within { opacity: 1; }                                   /* 키보드 포커스가 있으면 숨기지 않는다 */
+/* 꾸밈 요소는 모두 한 색(--hud). 반전 · 그림자 없이 같은 색으로 고정 */
+.hud { color: var(--hud); --line: 1px solid var(--hud); }
+.hud button, .hud a { pointer-events: auto; font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-transform: inherit; text-decoration: none; position: relative; }
+.hud button::after, .hud a::after { content: ""; position: absolute; inset: -10px; }   /* 겉모양은 그대로, 누르는 영역만 넓힘 */
+.hud :focus-visible { outline: 2px solid var(--hud); outline-offset: 3px; }
+@media (hover: hover) { .hud button:hover, .hud a:hover { background: var(--hud); color: var(--bg); } }
+
+/* 네 모서리 괄호 틀 — 아래 변은 재생기 위로 */
+.frame { position: absolute; inset: 7vh 4vw 150px; }
+.frame i { position: absolute; width: 28px; height: 28px; border: 0 solid var(--hud); }
+.frame i:nth-child(1) { left: 0; top: 0; border-left-width: 2px; border-top-width: 2px; }
+.frame i:nth-child(2) { right: 0; top: 0; border-right-width: 2px; border-top-width: 2px; }
+.frame i:nth-child(3) { left: 0; bottom: 0; border-left-width: 2px; border-bottom-width: 2px; }
+.frame i:nth-child(4) { right: 0; bottom: 0; border-right-width: 2px; border-bottom-width: 2px; }
+.frame b { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; transform: translate(-50%,-50%); }
+.frame b::before, .frame b::after { content: ""; position: absolute; background: var(--hud); }
+.frame b::before { left: 50%; top: 0; bottom: 0; width: 1px; } .frame b::after { top: 50%; left: 0; right: 0; height: 1px; }
+
+/* 위 줄 */
+.top { position: absolute; left: 0; right: 0; top: 0; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; padding: 14px 24px; }
+.brand b { display: block; font-size: 20px; font-weight: 500; letter-spacing: .02em; }
+.slate { display: inline-flex; gap: 14px; margin-top: 6px; border: var(--line); padding: 2px 6px; font-size: var(--fs-micro); }
+.nav { display: flex; gap: 48px; font-size: var(--fs-nav); }
+.nav a { display: flex; flex-direction: column; align-items: center; line-height: 20px; padding: 0 4px; }
+.nav a span:last-child { font-family: Pretendard, sans-serif; font-weight: 600; }
+.status { justify-self: end; display: flex; align-items: center; gap: 14px; font-size: var(--fs-nav); }
+.rec { display: inline-flex; align-items: center; gap: 6px; }
+.rec::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); animation: blink 1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* 오른쪽 위 정보 태그 — 영상 자막(왼쪽)과 겹치지 않게 */
+.info { position: absolute; right: 24px; top: 14vh; display: grid; gap: 6px; justify-items: end; text-align: right; }
+.tag { background: var(--hud); color: var(--bg); padding: 2px 8px; font-family: Pretendard, var(--font); font-weight: 600; }
+.info p + .tag { margin-top: 26px; }
+
+/* 왼쪽 아래 재생기 */
+.deck { position: absolute; left: 24px; bottom: 54px; display: grid; gap: 18px; }
+.tc { font-size: var(--fs-tc); line-height: 28px; display: flex; gap: 28px; }
+.ctrl { display: flex; gap: 12px; align-items: center; }
+.ctrl button { border: var(--line); border-radius: var(--radius); padding: 3px 8px; font-size: 13px; min-width: 40px; }
+
+/* 오른쪽 비율 버튼 */
+.side { position: absolute; right: 24px; top: 50%; transform: translateY(-50%); display: grid; gap: 22px; }
+.side button { width: 56px; height: 34px; font-size: 13px; border-radius: 4px; }
+.side button::before { content: ""; position: absolute; inset: 0;
+  background: linear-gradient(var(--hud),var(--hud)) left top/10px 2px, linear-gradient(var(--hud),var(--hud)) left top/2px 10px,
+              linear-gradient(var(--hud),var(--hud)) right top/10px 2px, linear-gradient(var(--hud),var(--hud)) right top/2px 10px,
+              linear-gradient(var(--hud),var(--hud)) left bottom/10px 2px, linear-gradient(var(--hud),var(--hud)) left bottom/2px 10px,
+              linear-gradient(var(--hud),var(--hud)) right bottom/10px 2px, linear-gradient(var(--hud),var(--hud)) right bottom/2px 10px; background-repeat: no-repeat; }
+.side button[aria-pressed="true"] { background: var(--hud); color: var(--bg); }
+
+/* 작업 넘기기 · 키 안내 */
+.reel { position: absolute; right: 24px; bottom: 54px; display: flex; align-items: center; gap: 14px; }
+.reel .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 30vw; min-width: 260px; border: var(--line); border-radius: var(--radius); padding: 6px 10px; }
+.reel .bar button { padding: 0 6px; }
+.keys { position: absolute; left: 24px; bottom: 14px; display: flex; gap: 22px; font-size: 13px; }
+.keys kbd { border: var(--line); border-radius: var(--radius); padding: 0 5px; margin-right: 6px; font: inherit; }
+
+/* 히어로 아래 내용 — 영상은 고정, 페이지가 그 위로 올라온다 */
+main { position: relative; z-index: 20; background: var(--bg); }
+main section { padding: 14vh 6vw 12vh; border-top: var(--line); }
+main h2 { font-size: 13px; letter-spacing: .12em; display: flex; justify-content: space-between; margin-bottom: 40px; }
+main h2 span:last-child { color: #777; }
+main h3 { font: 700 clamp(34px, 5vw, 68px)/1.1 Pretendard, sans-serif; text-transform: none; letter-spacing: -.02em; }
+main p { font: 400 17px/1.7 Pretendard, sans-serif; text-transform: none; color: #bdbdbd; max-width: 38em; }
+main img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tagline { display: inline-block; background: var(--fg); color: var(--bg); padding: 2px 8px; font: 600 13px Pretendard, var(--font); margin-bottom: 18px; }
+.meta { display: flex; flex-wrap: wrap; gap: 14px 40px; margin: 26px 0; font-size: 12px; }
+.meta div { display: grid; gap: 6px; } .meta dt { color: #777; } .meta dd { margin: 0; }
+
+/* WORK — 목록 */
+.wlist { list-style: none; padding: 0; border-top: var(--line); }
+.wlist a { display: grid; grid-template-columns: 70px 1fr auto auto; gap: 24px; align-items: center; padding: 22px 0; border-bottom: var(--line); color: inherit; text-decoration: none; }
+.wlist b { font: 600 clamp(20px, 2.4vw, 30px)/1.2 Pretendard, sans-serif; text-transform: none; }
+.wlist span { font-size: 12px; color: #999; }
+@media (hover: hover) { .wlist a:hover { background: var(--fg); color: var(--bg); } .wlist a:hover span { color: #333; } }
+
+/* 작업 상세 */
+.case { display: grid; grid-template-columns: 1fr 1.25fr; gap: 5vw; align-items: start; }
+.shots { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; aspect-ratio: 16 / 7; }
+.shots figure { margin: 0; position: relative; overflow: hidden; border: var(--line); }
+.shots figcaption { position: absolute; left: 8px; bottom: 6px; font-size: 10px; background: var(--bg); padding: 1px 5px; }
+
+/* ABOUT */
+.about { display: grid; grid-template-columns: 1.2fr 1fr; gap: 5vw; }
+.about h3 + p { margin-top: 26px; }
+.about .pic { aspect-ratio: 4 / 5; border: var(--line); overflow: hidden; }
+.rows { margin-top: 40px; border-top: var(--line); }
+.rows div { display: grid; grid-template-columns: 140px 1fr; gap: 20px; padding: 14px 0; border-bottom: var(--line); font-size: 13px; }
+.rows div span:first-child { color: #777; }
+.rows div span:last-child { font-family: Pretendard, var(--font); text-transform: none; }
+
+/* ARCHIVE */
+.arc { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.arc figure { margin: 0; }
+.arc .ph { aspect-ratio: 4 / 3; border: var(--line); overflow: hidden; }
+.arc figcaption { display: grid; gap: 4px; padding-top: 10px; font-size: 11px; }
+.arc figcaption b { font: 600 15px/1.35 Pretendard, sans-serif; text-transform: none; }
+.arc figcaption span { color: #888; }
+.foot { display: flex; justify-content: space-between; padding: 28px 6vw; border-top: var(--line); font-size: 12px; color: #888; }
+
+@media (max-width: 760px) {
+  main section { padding: 10vh 16px 9vh; }
+  .case, .about { grid-template-columns: 1fr; }
+  .shots { aspect-ratio: 4 / 3; }
+  .wlist a { grid-template-columns: 44px 1fr; } .wlist a span:nth-of-type(n+2) { display: none; }
+  .arc { grid-template-columns: repeat(2, 1fr); }
+  main h3 + p, .about h3 + p { margin-top: 18px; }
+}
+
+/* 폰 세로 */
+@media (max-width: 760px) {
+  .top { grid-template-columns: 1fr auto; row-gap: 10px; padding: 12px 16px; }
+  .nav { grid-column: 1 / -1; grid-row: 2; gap: 24px; justify-content: center; }
+  .status { grid-row: 1; grid-column: 2; }
+  .info { top: 120px; right: 16px; }
+  .side { right: 12px; }
+  .frame { inset: 110px 4vw 230px; }
+  .deck { left: 16px; } .ctrl { gap: 10px; } .ctrl button { padding: 3px 6px; font-size: 12px; }
+  .reel { right: 16px; bottom: 150px; } .reel .bar { width: 64vw; min-width: 0; }
+}
+/* 폰 가로 · 낮은 화면 */
+@media (max-height: 500px) {
+  .nav { gap: 22px; } .status { gap: 8px; }
+  .info { top: 64px; } .info p + .tag { margin-top: 10px; }
+  .side { top: auto; bottom: 96px; transform: none; grid-auto-flow: column; }
+  .frame { inset: 52px 4vw 100px; }
+  .deck { gap: 8px; } .reel { bottom: 54px; } .reel .bar { width: 36vw; }
+}
+/* 움직임 줄이기 — 꾸밈은 보이되 움직이지 않는다 */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .rec::before { animation: none; }
+  .hud { transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="film" aria-hidden="true"><video id="v" muted loop playsinline preload="auto"></video></div>
+
+<div class="hud" id="hud">
+  <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+
+  <div class="top">
+    <div class="brand"><b>HWANG YESEUL</b><span class="slate" aria-hidden="true"><span>T</span><span id="tcS">00:00:00:00</span></span></div>
+    <nav class="nav" aria-label="주 메뉴">
+      <a href="#work"><span>WORK</span><span>작업</span></a>
+      <a href="#about"><span>ABOUT</span><span>소개</span></a>
+      <a href="#archive"><span>ARCHIVE</span><span>기록</span></a>
+    </nav>
+    <div class="status" aria-hidden="true"><span class="rec">REC</span><span id="clock">00:00:00</span></div>
+  </div>
+
+  <div class="info">
+    <span class="tag">역할</span><p>WEB · VISUAL DESIGNER</p>
+    <span class="tag">기준</span><p>브랜드의 결을 읽는다</p>
+  </div>
+
+  <div class="deck">
+    <div class="tc" aria-hidden="true"><span>시간</span><span id="tcL">00:00:00:00</span></div>
+    <div class="ctrl" role="group" aria-label="영상 조작">
+      <button id="back" aria-label="5초 뒤로">−5S</button>
+      <button id="play" aria-label="일시정지">❚❚</button>
+      <button id="fwd" aria-label="5초 앞으로">+5S</button>
+      <button id="snd" aria-label="소리" aria-pressed="false">SOUND OFF</button>
+    </div>
+  </div>
+
+  <div class="side" role="group" aria-label="화면 비율">
+    <button data-ratio="land" aria-pressed="true">16:9</button>
+    <button data-ratio="port" aria-pressed="false">4:5</button>
+  </div>
+
+  <div class="reel">
+    <span aria-hidden="true">목록</span>
+    <div class="bar" role="group" aria-label="작업 넘기기">
+      <button id="prev" aria-label="이전 작업">◀</button>
+      <a id="cur" href="#work-01">01 / 03</a>
+      <button id="next" aria-label="다음 작업">▶</button>
+    </div>
+  </div>
+
+  <div class="keys">
+    <button id="kEnter" aria-label="지금 작업 열기"><kbd>⏎</kbd>ENTER</button>
+    <button id="kEsc" aria-label="맨 위로"><kbd>ESC</kbd>BACK</button>
+  </div>
+</div>
+
+<div class="hero" aria-label="홍보 영상"></div>
+<main>
+  <section id="work">
+    <h2><span>WORK</span><span>03 PROJECTS</span></h2>
+    <ul class="wlist">
+      <li><a href="#work-01"><span>01</span><b>TOM FORD 웹사이트 리디자인</b><span>WEB DESIGN · TEAM</span><span>2024</span></a></li>
+      <li><a href="#work-02"><span>02</span><b>ATTÓ — 찰나가 모여 결실이 되는 시간</b><span>BRAND IDENTITY</span><span>2026</span></a></li>
+      <li><a href="#work-03"><span>03</span><b>BEI LIGNE 인하우스 디자인</b><span>IN-HOUSE · CONTENT</span><span>2026</span></a></li>
+    </ul>
+  </section>
+  <section id="work-01">
+    <h2><span>WORK 01</span><span>01 / 03</span></h2>
+    <div class="case">
+      <div>
+        <span class="tagline">WEB DESIGN · TEAM</span>
+        <h3>TOM FORD 웹사이트 리디자인</h3>
+        <dl class="meta"><div><dt>PERIOD</dt><dd>2024.08 — 2024.12</dd></div><div><dt>TYPE</dt><dd>WEB DESIGN</dd></div><div><dt>ROLE</dt><dd>2인 팀 · 기여 50%</dd></div><div><dt>TOOLS</dt><dd>FIGMA</dd></div></dl>
+        <p>미디어프로토타이핑 수업에서 정예빈과 둘이 진행한 톰 포드 웹사이트 리디자인입니다. 리서치와 디자인 컨셉은 함께 잡았고, 메인 페이지와 제품 상세 페이지의 와이어프레임 · 시안, 그리고 카운트 기능 · 페이지 이동 · 탑 버튼 프로토타이핑을 맡았습니다. 블랙 · 화이트에 블루 하나를 더한 색으로, 브랜드가 쓰던 이미지 위에 큰 로고를 얹어 톰 포드다운 긴장감을 살렸습니다.</p>
+      </div>
+      <div class="shots">
+        <figure><img src="images/tomford_a.jpg" alt="TOM FORD 메인 페이지 UI 설계" loading="lazy"><figcaption>MAIN PAGE UI</figcaption></figure>
+        <figure><img src="images/tomford_b.jpg" alt="TOM FORD 제품 상세 페이지" loading="lazy"><figcaption>PRODUCT DETAIL</figcaption></figure>
+      </div>
+    </div>
+  </section>
+  <section id="work-02">
+    <h2><span>WORK 02</span><span>02 / 03</span></h2>
+    <div class="case">
+      <div>
+        <span class="tagline">BRAND IDENTITY</span>
+        <h3>ATTÓ — 찰나가 모여<br>결실이 되는 시간</h3>
+        <dl class="meta"><div><dt>PERIOD</dt><dd>2026.03 — 2026.06</dd></div><div><dt>TYPE</dt><dd>BRAND IDENTITY</dd></div><div><dt>ROLE</dt><dd>개인 · 전 과정</dd></div></dl>
+        <p>디지털 환경 속에서 끊임없이 흩어지는 집중을 다시 모으는 몰입 경험 브랜드입니다. 시간을 재는 대신, 사용자의 집중과 인내가 하나의 결실로 익어 가는 과정을 보여 주고 싶었습니다. 돌에서 시작해 빛나는 열매로 익어 가는 형태, 브라운 계열의 차분한 톤으로 브랜드의 결을 잡았습니다.</p>
+      </div>
+      <div class="shots">
+        <figure><img src="images/atto_a.jpg" alt="ATTÓ 키 비주얼" loading="lazy"><figcaption>KEY VISUAL</figcaption></figure>
+        <figure><img src="images/atto_b.jpg" alt="ATTÓ 형태 발전 과정" loading="lazy"><figcaption>FORM DEVELOPMENT</figcaption></figure>
+      </div>
+    </div>
+  </section>
+  <section id="work-03">
+    <h2><span>WORK 03</span><span>03 / 03</span></h2>
+    <div class="case">
+      <div>
+        <span class="tagline">IN-HOUSE · CONTENT</span>
+        <h3>BEI LIGNE 인하우스 디자인</h3>
+        <dl class="meta"><div><dt>PERIOD</dt><dd>2026.01 — 2026.06</dd></div><div><dt>TYPE</dt><dd>SNS · 상세페이지 · 광고</dd></div><div><dt>TOOLS</dt><dd>ILLUSTRATOR · PHOTOSHOP · PREMIERE PRO</dd></div></dl>
+        <p>(주)미니멀리스트에서 디자이너로 일하며 리네 셀렉트 · 바이리네의 SNS 콘텐츠, 이벤트 상세페이지, 광고 디자인을 맡았습니다. 갤러리아 타임월드 입점 같은 프로모션을 자사몰 · 스마트스토어 배너부터 매장 안내물까지 한 톤으로 묶어, 가구가 놓인 공간의 담백한 무드가 어디서든 같게 읽히도록 했습니다.</p>
+      </div>
+      <div class="shots">
+        <figure><img src="images/beiligne_a.jpg" alt="(주)미니멀리스트 BEI LIGNE 소개" loading="lazy"><figcaption>OVERVIEW</figcaption></figure>
+        <figure><img src="images/beiligne_c.jpg" alt="갤러리아 타임월드 입점 프로모션" loading="lazy"><figcaption>STORE OPEN PROMOTION</figcaption></figure>
+      </div>
+    </div>
+  </section>
+  <section id="about">
+    <h2><span>ABOUT</span><span>WEB · VISUAL DESIGNER</span></h2>
+    <div class="about">
+      <div>
+        <span class="tagline">기준</span>
+        <h3>브랜드의 결을 읽는<br>디자이너, 황예슬</h3>
+        <p>브랜드의 결을 읽고, 고유한 무드로 디자인합니다. 작업 전반의 톤앤매너를 직접 정하는 일을 가장 좋아하고, 절제된 화면 위에 작은 움직임 하나를 더해 감각을 남기려 합니다. 영화도 전체보다 한 장면, 그 안의 3%도 안 되는 작은 색 하나에 먼저 눈이 갑니다.</p>
+        <div class="rows">
+          <div><span>FOCUS</span><span>웹디자인 · 브랜드 아이덴티티 · 콘텐츠 디자인</span></div>
+          <div><span>TOOLS</span><span>Figma · Illustrator · Photoshop · Premiere Pro</span></div>
+          <div><span>EXPERIENCE</span><span>(주)미니멀리스트 디자이너 · 2026.01 — 2026.06</span></div>
+          <div><span>AWARD</span><span>커뮤니케이션 국제공모전 동상 · 수어천사</span></div>
+          <div><span>MOOD</span><span>절제된 · 감각적인 · 미니멀한</span></div>
+        </div>
+      </div>
+      <div class="pic"><img src="images/color_01.jpg" alt="11주 장면 배색 카드 01" loading="lazy"></div>
+    </div>
+  </section>
+  <section id="archive">
+    <h2><span>ARCHIVE</span><span>2024 — 2026</span></h2>
+    <div class="arc">
+      <figure><div class="ph"><img src="images/la_a.jpg" alt="수어천사 앱 화면" loading="lazy"></div><figcaption><span>2024.08 — 12 · APP</span><b>수어천사 — 일상 속 수어 학습 앱 (국제공모전 동상)</b></figcaption></figure>
+      <figure><div class="ph"><img src="images/siseon_a.jpg" alt="시선 인테리어 브랜딩" loading="lazy"></div><figcaption><span>2025.08 — 12 · INTERIOR</span><b>시선 — 공간 인테리어 브랜딩</b></figcaption></figure>
+      <figure><div class="ph"><img src="images/ra_a.jpg" alt="다시기억 캐릭터" loading="lazy"></div><figcaption><span>2025.08 — 12 · APP</span><b>다시기억 — AI 캐릭터 인지건강 케어 앱</b></figcaption></figure>
+      <figure><div class="ph"><img src="images/color_01.jpg" alt="장면 배색 카드" loading="lazy"></div><figcaption><span>2026.11 · COLOR</span><b>내 영화 다섯 장면의 배색 카드</b></figcaption></figure>
+    </div>
+  </section>
+  <footer class="foot"><span>HWANG YESEUL</span><span>© 2026</span></footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const hud = $('hud'), v = $('v');
+// 이 디자인 시스템에는 글자 없는 풀스크린 실사 영상이 맞다 — 정보는 HUD가 맡는다
+const SRC = { land: '영상/HUD용_풀스크린_16x9.mp4', port: '영상/HUD용_풀스크린_4x5.mp4' };
+const WORKS = [{ no: '01', href: '#work-01' }, { no: '02', href: '#work-02' }, { no: '03', href: '#work-03' }];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// 소리 · 재생 · 비율 · 작업 상태는 여기 하나에서만 관리한다
+const state = { ratio: matchMedia('(max-aspect-ratio: 1/1)').matches ? 'port' : 'land', muted: true, paused: reduce, work: 0 };
+
+function render() {
+  $('play').textContent = state.paused ? '▶' : '❚❚';
+  $('play').setAttribute('aria-label', state.paused ? '재생' : '일시정지');
+  $('snd').textContent = state.muted ? 'SOUND OFF' : 'SOUND ON';
+  $('snd').setAttribute('aria-pressed', String(!state.muted));
+  document.querySelectorAll('[data-ratio]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ratio === state.ratio)));
+  const w = WORKS[state.work]; $('cur').textContent = `${w.no} / ${String(WORKS.length).padStart(2, '0')}`; $('cur').href = w.href;
+}
+function load(ratio, keepTime) {
+  const t = keepTime ? v.currentTime : 0;
+  v.pause(); state.ratio = ratio;
+  v.src = SRC[ratio]; v.muted = state.muted;
+  v.addEventListener('loadedmetadata', () => { v.currentTime = t % (v.duration || 1); if (!state.paused) v.play().catch(() => { state.paused = true; render(); }); }, { once: true });
+  render();
+}
+$('play').onclick = () => { state.paused = !state.paused; state.paused ? v.pause() : v.play().catch(() => {}); render(); };
+$('back').onclick = () => { v.currentTime = Math.max(0, v.currentTime - 5); };
+$('fwd').onclick = () => { v.currentTime = (v.currentTime + 5) % (v.duration || 1); };
+$('snd').onclick = () => { state.muted = !state.muted; v.muted = state.muted; render(); };
+document.querySelectorAll('[data-ratio]').forEach(b => b.onclick = () => { if (b.dataset.ratio !== state.ratio) load(b.dataset.ratio, true); });
+$('prev').onclick = () => { state.work = (state.work + WORKS.length - 1) % WORKS.length; render(); };
+$('next').onclick = () => { state.work = (state.work + 1) % WORKS.length; render(); };
+const openWork = () => { location.hash = WORKS[state.work].href; };
+$('kEnter').onclick = openWork;
+// ESC · BACK: 맨 위(영상)로 돌아간다. HUD는 숨기지 않는다 — 영상 위 꾸밈 요소는 항상 보인다
+const backTop = () => { scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); };
+$('kEsc').onclick = backTop;
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { backTop(); return; }
+  if (e.key === 'Enter' && document.activeElement === document.body) { openWork(); return; }
+  const onHero = scrollY < innerHeight * 0.6;
+  if (e.key === 'ArrowRight' && onHero) { $('next').click(); }
+  if (e.key === 'ArrowLeft' && onHero) { $('prev').click(); }
+});
+
+// 타임코드 HH:MM:SS:FF(30fps) · 시계 — 값이 바뀔 때만 글자를 바꾼다
+const p2 = n => String(Math.floor(n)).padStart(2, '0');
+const tc = s => `${p2(s / 3600)}:${p2(s / 60 % 60)}:${p2(s % 60)}:${p2((s % 1) * 30)}`;
+const put = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+(function tick() {
+  const t = tc(v.currentTime || 0); put($('tcS'), t); put($('tcL'), t);
+  const d = new Date(); put($('clock'), `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`);
+  requestAnimationFrame(tick);
+})();
+
+load(state.ratio, false);
+if (reduce) { v.addEventListener('loadeddata', () => { v.currentTime = 0.5; }, { once: true }); }
+</script>
+</body>
+</html>
